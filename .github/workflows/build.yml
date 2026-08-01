@@ -1,0 +1,36 @@
+name: ZIP to APK Converter
+
+on:
+  workflow_dispatch: # 允許你隨時在網頁上手動點擊按鈕來轉檔
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+    - name: Checkout Code
+      uses: actions/checkout@v4
+
+    - name: Set up JDK 17
+      uses: actions/setup-java@v4
+      with:
+        java-version: '17'
+        distribution: 'temurin'
+        cache: gradle
+
+    - name: Grant execute permission
+      run: |
+        if [ -f gradlew ]; then
+          chmod +x gradlew
+        else
+          echo "gradlew not found in root, searching..."
+          find . -name gradlew -exec chmod +x {} \;
+        fi
+
+    - name: Build Free APK
+      run: ./gradlew assembleDebug || ./app/gradlew assembleDebug || find . -name gradlew -exec {} assembleDebug \;
+
+    - name: Upload Clean APK
+      uses: actions/upload-artifact@v4
+      with:
+        name: Clean-Android-APK
+        path: "**/build/outputs/apk/debug/*.apk"
