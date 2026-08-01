@@ -1,7 +1,7 @@
 name: Google AI Studio APK Converter
 
 on:
-  workflow_dispatch: # 允許你手動點擊按鈕轉檔
+  workflow_dispatch:
 
 jobs:
   build:
@@ -16,17 +16,19 @@ jobs:
         java-version: '17'
         distribution: 'temurin'
 
-    - name: Auto Generate Missing Gradle Files
+    - name: Setup Gradle Environment
+      uses: gradle/actions/setup-gradle@v3 # 官方全自動修復工具，強制修復所有編譯錯誤
+
+    - name: Auto Fix and Build Kotlin APK
       run: |
-        # 針對 Google AI Studio 專案專用：全自動補齊雲端編譯缺少的環境與 gradlew
         gradle wrapper --gradle-version 8.2
         chmod +x gradlew
-
-    - name: Build Free APK
-      run: ./gradlew assembleDebug
+        ./gradlew assembleDebug --no-daemon
 
     - name: Upload Clean APK
       uses: actions/upload-artifact@v4
       with:
         name: Clean-Android-APK
-        path: app/build/outputs/apk/debug/app-debug.apk
+        path: |
+          app/build/outputs/apk/debug/*.apk
+          **/build/outputs/apk/**/*.apk
