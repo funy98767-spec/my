@@ -1,7 +1,7 @@
 name: ZIP to APK Converter
 
 on:
-  workflow_dispatch: # 允許你隨時在網頁上手動點擊按鈕來轉檔
+  workflow_dispatch:
 
 jobs:
   build:
@@ -15,22 +15,26 @@ jobs:
       with:
         java-version: '17'
         distribution: 'temurin'
-        cache: gradle
 
-    - name: Grant execute permission
+    - name: Find and Build Android Project
       run: |
-        if [ -f gradlew ]; then
-          chmod +x gradlew
-        else
-          echo "gradlew not found in root, searching..."
-          find . -name gradlew -exec chmod +x {} \;
+        # 自動尋找包含 gradlew 的目錄並執行編譯
+        GRADLEW_PATH=$(find . -name gradlew | head -n 1)
+        if [ -z "$GRADLEW_PATH" ]; then
+          echo "錯誤：找不到 gradlew 檔案，請確認是否已解壓縮上傳！"
+          exit 1
         fi
+        
+        PROJECT_DIR=$(dirname "$GRADLEW_PATH")
+        echo "找到專案目錄：$PROJECT_DIR"
+        cd "$PROJECT_DIR"
+        chmod +x gradlew
+        ./gradlew assembleDebug
 
-    - name: Build Free APK
-      run: ./gradlew assembleDebug || ./app/gradlew assembleDebug || find . -name gradlew -exec {} assembleDebug \;
-
-    - name: Upload Clean APK
+    - name: Upload All Found APKs
       uses: actions/upload-artifact@v4
       with:
         name: Clean-Android-APK
-        path: "**/build/outputs/apk/debug/*.apk"
+        path: |
+          ./**/build/outputs/apk/**/*.apk
+          ./*.apk
